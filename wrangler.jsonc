@@ -1,0 +1,8 @@
+{
+  // Tells Cloudflare how to run the site: the pages, plus the booking code.
+  "name": "nickel-bros",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "keep_vars": true,
+  "assets": { "directory": "./nickel-bros-site", "binding": "ASSETS" }
+}
