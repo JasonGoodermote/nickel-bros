@@ -7,13 +7,15 @@ import { DEPOSIT, POLICY, SERVICES, days, starts, longDay, clock } from "../rule
 const key = () => globalThis.STRIPE_SECRET_KEY || globalThis.process?.env?.STRIPE_SECRET_KEY;
 
 const json = (body, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+// Pinned so a future Stripe update cannot change how checkout behaves.
+const STRIPE_VERSION = "2026-09-30.endive";
 const okId = id => typeof id === "string" && /^cs_(test|live)_[A-Za-z0-9]+$/.test(id);
 
 async function stripe(method, path, params = {}) {
   const q = new URLSearchParams(params).toString();
   const r = await fetch("https://api.stripe.com/v1/" + path + (method === "GET" && q ? "?" + q : ""), {
     method,
-    headers: { Authorization: "Bearer " + key(), "Content-Type": "application/x-www-form-urlencoded" },
+    headers: { Authorization: "Bearer " + key(), "Content-Type": "application/x-www-form-urlencoded", "Stripe-Version": STRIPE_VERSION },
     body: method === "GET" ? undefined : q,
   });
   const data = await r.json();
@@ -71,7 +73,7 @@ export async function POST(request) {
     const when = `${longDay(b.day)}, ${clock(start)}`, site = new URL(request.url).origin, rest = service.price - DEPOSIT;
     const meta = { service_id: b.service, service: service.name, when, day: b.day, start, hours: service.hours, name, phone, car, address, notes, policy: "Agreed to 24-hour cancellation policy", total: "$" + service.price, still_owed: "$" + rest };
     const p = {
-      mode: "payment", "payment_method_types[0]": "card",
+      mode: "payment", "allowed_payment_method_types[0]": "card",
       "line_items[0][quantity]": 1,
       "line_items[0][price_data][currency]": "usd",
       "line_items[0][price_data][unit_amount]": DEPOSIT * 100,
